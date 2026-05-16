@@ -192,9 +192,44 @@
                 box-shadow: 0 0 30px rgba(52, 152, 219, 0.6);
             }
         }
+        .splash {
+            position: fixed;
+            inset: 0;
+            background: #1a1a2e;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            cursor: pointer;
+            transition: opacity 0.4s ease;
+        }
+
+        .splash.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .splash-text {
+            font-size: 1.2rem;
+            font-weight: 300;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: #8892b0;
+            animation: splash-blink 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes splash-blink {
+            from { opacity: 0.5; }
+            to { opacity: 1; }
+        }
     </style>
 </head>
 <body>
+    <div class="splash" id="splash">
+        <span class="splash-text">Нажмите, чтобы начать</span>
+    </div>
+
     <h1>Merging Cards</h1>
 
     <div class="controls">
@@ -221,6 +256,12 @@
     <script src="merge.js"></script>
     <script src="speech.js"></script>
     <script>
+        const splash = document.getElementById('splash');
+        splash.addEventListener('click', () => {
+            splash.classList.add('hidden');
+            setTimeout(() => splash.remove(), 400);
+        }, { once: true });
+
         const leftInput = document.getElementById('leftInput');
         const rightInput = document.getElementById('rightInput');
         const mergeStage = document.getElementById('mergeStage');
@@ -285,7 +326,7 @@
             if (!isMerging) render();
         });
 
-        btnMerge.addEventListener('click', () => {
+        function doMerge() {
             if (isMerging || !leftCard || !rightCard) return;
 
             isMerging = true;
@@ -298,9 +339,20 @@
                 rightCard = null;
                 isMerging = false;
             });
-        });
+        }
+
+        btnMerge.addEventListener('click', doMerge);
 
         btnReset.addEventListener('click', resetAll);
+
+        if (location.protocol !== 'file:') {
+            const es = new EventSource('/api/events');
+            es.onmessage = (e) => {
+                const data = JSON.parse(e.data);
+                if (data.type === 'merge') doMerge();
+                if (data.type === 'reset') resetAll();
+            };
+        }
 
         render();
     </script>
