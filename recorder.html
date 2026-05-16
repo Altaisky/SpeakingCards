@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Запись звуков — SpeakingCards</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 1.3rem;
+            font-weight: 300;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: #8892b0;
+            margin-bottom: 1rem;
+        }
+
+        .hint {
+            font-size: 0.85rem;
+            color: #6a7394;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .hint strong { color: #8892b0; }
+
+        .input-row {
+            display: flex;
+            gap: 0.8rem;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .text-input {
+            width: 200px;
+            padding: 0.6rem 0.8rem;
+            border: 1px solid #303050;
+            border-radius: 6px;
+            background: #16213e;
+            color: #e0e0e0;
+            font-size: 1.2rem;
+            font-family: inherit;
+            text-align: center;
+            outline: none;
+            text-transform: lowercase;
+        }
+
+        .text-input:focus {
+            border-color: #3498db;
+        }
+
+        .text-input::placeholder {
+            color: #4a5078;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-family: inherit;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s, opacity 0.2s;
+        }
+
+        .btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .btn-record {
+            background: #c0392b;
+            color: #fff;
+        }
+
+        .btn-record:hover:not(:disabled) { background: #e74c3c; }
+
+        .btn-stop {
+            background: #2c3e50;
+            color: #e0e0e0;
+        }
+
+        .btn-stop:hover:not(:disabled) { background: #34495e; }
+
+        .btn-play {
+            background: #2980b9;
+            color: #fff;
+        }
+
+        .btn-play:hover:not(:disabled) { background: #3498db; }
+
+        .btn-save {
+            background: #27ae60;
+            color: #fff;
+        }
+
+        .btn-save:hover:not(:disabled) { background: #2ecc71; }
+
+        .recording-indicator {
+            font-size: 0.9rem;
+            color: #e74c3c;
+            margin-bottom: 1rem;
+            min-height: 1.4rem;
+        }
+
+        .recording-indicator::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #e74c3c;
+            border-radius: 50%;
+            margin-right: 0.4rem;
+            animation: blink 0.8s ease-in-out infinite alternate;
+        }
+
+        @keyframes blink {
+            from { opacity: 1; }
+            to { opacity: 0.2; }
+        }
+
+        .recorded-list {
+            width: 600px;
+            margin-top: 1.5rem;
+        }
+
+        .recorded-list h2 {
+            font-size: 0.9rem;
+            font-weight: 400;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #8892b0;
+            margin-bottom: 0.8rem;
+        }
+
+        .recorded-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .recorded-item {
+            background: #16213e;
+            border: 1px solid #27ae60;
+            border-radius: 6px;
+            padding: 0.3rem 0.6rem;
+            font-size: 0.85rem;
+            color: #e0e0e0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .recorded-item:hover {
+            background: #1a3a5c;
+        }
+
+        .empty-hint {
+            color: #4a5078;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <h1>Запись звуков</h1>
+    <div class="hint">
+        Введите текст (букву или слог), нажмите <strong>Запись</strong>, произнесите, нажмите <strong>Стоп</strong>.<br>
+        Затем <strong>Слушать</strong> для проверки и <strong>Сохранить</strong> для скачивания.<br>
+        Файлы сохраняйте в папку <strong>audio/</strong> проекта.
+    </div>
+
+    <div class="input-row">
+        <input type="text" class="text-input" id="textInput" placeholder="а, ма, ба..." maxlength="10" autofocus>
+        <button class="btn btn-record" id="btnRecord">Запись</button>
+        <button class="btn btn-stop" id="btnStop" disabled>Стоп</button>
+        <button class="btn btn-play" id="btnPlay" disabled>Слушать</button>
+        <button class="btn btn-save" id="btnSave" disabled>Сохранить</button>
+    </div>
+
+    <div class="recording-indicator" id="indicator"></div>
+
+    <div class="recorded-list">
+        <h2>Записано в этой сессии</h2>
+        <div class="recorded-items" id="recordedItems">
+            <span class="empty-hint">Пока ничего</span>
+        </div>
+    </div>
+
+    <script>
+        const textInput = document.getElementById('textInput');
+        const btnRecord = document.getElementById('btnRecord');
+        const btnStop = document.getElementById('btnStop');
+        const btnPlay = document.getElementById('btnPlay');
+        const btnSave = document.getElementById('btnSave');
+        const indicator = document.getElementById('indicator');
+        const recordedItems = document.getElementById('recordedItems');
+
+        let sharedStream = null;
+        let activeRecorder = null;
+        let currentBlob = null;
+        let currentUrl = null;
+        const recorded = new Map();
+
+        async function getStream() {
+            if (!sharedStream) {
+                sharedStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            }
+            return sharedStream;
+        }
+
+        btnRecord.addEventListener('click', async () => {
+            const text = textInput.value.trim().toLowerCase();
+            if (!text) {
+                textInput.focus();
+                return;
+            }
+
+            if (activeRecorder) {
+                stopRecording();
+            }
+
+            const stream = await getStream();
+            const chunks = [];
+
+            const recorder = new MediaRecorder(stream);
+            recorder.ondataavailable = (e) => {
+                if (e.data.size > 0) chunks.push(e.data);
+            };
+
+            recorder.onstop = () => {
+                currentBlob = new Blob(chunks, { type: recorder.mimeType });
+                if (currentUrl) URL.revokeObjectURL(currentUrl);
+                currentUrl = URL.createObjectURL(currentBlob);
+
+                activeRecorder = null;
+                indicator.textContent = '';
+                btnRecord.disabled = false;
+                btnStop.disabled = true;
+                btnPlay.disabled = false;
+                btnSave.disabled = false;
+
+                recorded.set(text, { blob: currentBlob, url: currentUrl });
+                updateRecordedList();
+            };
+
+            activeRecorder = recorder;
+            indicator.textContent = `Запись: «${text}»`;
+            btnRecord.disabled = true;
+            btnStop.disabled = false;
+            btnPlay.disabled = true;
+            btnSave.disabled = true;
+
+            recorder.start();
+            textInput.focus();
+        });
+
+        function stopRecording() {
+            if (activeRecorder && activeRecorder.state === 'recording') {
+                activeRecorder.stop();
+            }
+        }
+
+        btnStop.addEventListener('click', stopRecording);
+
+        btnPlay.addEventListener('click', () => {
+            if (!currentUrl) return;
+            const audio = new Audio(currentUrl);
+            audio.play();
+        });
+
+        btnSave.addEventListener('click', () => {
+            const text = textInput.value.trim().toLowerCase();
+            if (!currentBlob || !text) return;
+            const ext = currentBlob.type.includes('webm') ? 'webm' : 'ogg';
+            const a = document.createElement('a');
+            a.href = currentUrl;
+            a.download = `${text}.${ext}`;
+            a.click();
+        });
+
+        textInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !activeRecorder) {
+                btnRecord.click();
+            }
+        });
+
+        function updateRecordedList() {
+            recordedItems.innerHTML = '';
+            if (recorded.size === 0) {
+                recordedItems.innerHTML = '<span class="empty-hint">Пока ничего</span>';
+                return;
+            }
+            for (const [text, data] of recorded) {
+                const item = document.createElement('span');
+                item.className = 'recorded-item';
+                item.textContent = text;
+                item.addEventListener('click', () => {
+                    const audio = new Audio(data.url);
+                    audio.play();
+                });
+                recordedItems.appendChild(item);
+            }
+        }
+    </script>
+</body>
+</html>

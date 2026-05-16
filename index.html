@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MergingCards</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        h1 {
+            margin-bottom: 2rem;
+            font-size: 1.5rem;
+            font-weight: 300;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: #8892b0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            align-items: flex-end;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .input-group label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #8892b0;
+        }
+
+        .input-group input {
+            width: 160px;
+            padding: 0.6rem 0.8rem;
+            border: 1px solid #303050;
+            border-radius: 6px;
+            background: #16213e;
+            color: #e0e0e0;
+            font-size: 1.1rem;
+            font-family: inherit;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: #0f3460;
+        }
+
+        .merge-stage {
+            width: 600px;
+            height: 200px;
+            border: 1px dashed #303050;
+            border-radius: 12px;
+            position: relative;
+            background: rgba(22, 33, 62, 0.4);
+            margin-bottom: 2rem;
+        }
+
+        .merge-stage .divider {
+            position: absolute;
+            top: 10%;
+            bottom: 10%;
+            left: 50%;
+            width: 1px;
+            background: #303050;
+            transform: translateX(-0.5px);
+            transition: opacity 0.3s;
+        }
+
+        .merge-stage.merging .divider {
+            opacity: 0;
+        }
+
+        .merge-card {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0f3460, #16213e);
+            border: 2px solid #1a5276;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            user-select: none;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .merge-card.card-left {
+            right: calc(50% + 12px);
+        }
+
+        .merge-card.card-right {
+            left: calc(50% + 12px);
+        }
+
+        .merge-card-text {
+            font-size: 3.6rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            color: #e0e0e0;
+        }
+
+        .merge-card.merged {
+            background: linear-gradient(135deg, #1a5276, #0f3460);
+            border-color: #2980b9;
+            box-shadow: 0 4px 20px rgba(41, 128, 185, 0.3);
+        }
+
+        .btn-merge {
+            padding: 0.7rem 2rem;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #0f3460, #1a5276);
+            color: #e0e0e0;
+            font-size: 1rem;
+            font-family: inherit;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 2px 10px rgba(15, 52, 96, 0.4);
+        }
+
+        .btn-merge:hover {
+            background: linear-gradient(135deg, #1a5276, #2980b9);
+            box-shadow: 0 4px 15px rgba(41, 128, 185, 0.4);
+        }
+
+        .btn-merge:active {
+            transform: scale(0.97);
+        }
+
+        .btn-merge:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-reset {
+            margin-left: 1rem;
+            padding: 0.7rem 1.5rem;
+            border: 1px solid #303050;
+            border-radius: 8px;
+            background: transparent;
+            color: #8892b0;
+            font-size: 0.9rem;
+            font-family: inherit;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: border-color 0.2s, color 0.2s;
+        }
+
+        .btn-reset:hover {
+            border-color: #8892b0;
+            color: #e0e0e0;
+        }
+
+        .merge-card.speaking {
+            animation: speaking-pulse 0.8s ease-in-out infinite alternate;
+            border-color: #3498db;
+            box-shadow: 0 0 20px rgba(52, 152, 219, 0.5);
+        }
+
+        @keyframes speaking-pulse {
+            from {
+                box-shadow: 0 0 15px rgba(52, 152, 219, 0.3);
+            }
+            to {
+                box-shadow: 0 0 30px rgba(52, 152, 219, 0.6);
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Merging Cards</h1>
+
+    <div class="controls">
+        <div class="input-group">
+            <label for="leftInput">Левая карточка</label>
+            <input type="text" id="leftInput" value="М" maxlength="10">
+        </div>
+        <div class="input-group">
+            <label for="rightInput">Правая карточка</label>
+            <input type="text" id="rightInput" value="А" maxlength="10">
+        </div>
+    </div>
+
+    <div class="merge-stage" id="mergeStage">
+        <div class="divider"></div>
+    </div>
+
+    <div>
+        <button class="btn-merge" id="btnMerge" disabled>Соединить</button>
+        <button class="btn-reset" id="btnReset">Сброс</button>
+    </div>
+
+    <script src="card.js"></script>
+    <script src="merge.js"></script>
+    <script src="speech.js"></script>
+    <script>
+        const leftInput = document.getElementById('leftInput');
+        const rightInput = document.getElementById('rightInput');
+        const mergeStage = document.getElementById('mergeStage');
+        const btnMerge = document.getElementById('btnMerge');
+        const btnReset = document.getElementById('btnReset');
+
+        let leftCard = null;
+        let rightCard = null;
+        let isMerging = false;
+        const speech = new SpeechManager();
+
+        function bindCardHover(card) {
+            card.addEventListener('mouseenter', () => {
+                if (isMerging) return;
+                speech.speak(card.dataset.text, card);
+            });
+            card.addEventListener('mouseleave', () => {
+                speech.stop();
+            });
+        }
+
+        function render() {
+            mergeStage.querySelectorAll('.merge-card').forEach(el => el.remove());
+
+            const divider = mergeStage.querySelector('.divider');
+            if (divider) divider.style.opacity = '';
+            mergeStage.classList.remove('merging');
+
+            const leftText = leftInput.value.trim();
+            const rightText = rightInput.value.trim();
+
+            if (leftText) {
+                leftCard = createCard(leftText);
+                leftCard.classList.add('card-left');
+                bindCardHover(leftCard);
+                mergeStage.appendChild(leftCard);
+            }
+
+            if (rightText) {
+                rightCard = createCard(rightText);
+                rightCard.classList.add('card-right');
+                bindCardHover(rightCard);
+                mergeStage.appendChild(rightCard);
+            }
+
+            btnMerge.disabled = !(leftText && rightText);
+            isMerging = false;
+        }
+
+        function resetAll() {
+            speech.stop();
+            leftInput.value = 'М';
+            rightInput.value = 'А';
+            render();
+        }
+
+        leftInput.addEventListener('input', () => {
+            if (!isMerging) render();
+        });
+
+        rightInput.addEventListener('input', () => {
+            if (!isMerging) render();
+        });
+
+        btnMerge.addEventListener('click', () => {
+            if (isMerging || !leftCard || !rightCard) return;
+
+            isMerging = true;
+            btnMerge.disabled = true;
+            mergeStage.classList.add('merging');
+
+            animateMerge(leftCard, rightCard, mergeStage, (mergedCard) => {
+                bindCardHover(mergedCard);
+                leftCard = null;
+                rightCard = null;
+                isMerging = false;
+            });
+        });
+
+        btnReset.addEventListener('click', resetAll);
+
+        render();
+    </script>
+</body>
+</html>
